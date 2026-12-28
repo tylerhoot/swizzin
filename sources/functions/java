@@ -1,19 +1,39 @@
 #!/bin/bash
+# Java 8 for apps that still cannot run on the distro JDK (Airsonic).
+# AdoptOpenJDK's apt repository is gone. Ubuntu still ships openjdk-8.
+# Everywhere else we unpack a current Eclipse Temurin 8 JRE, which does not
+# depend on the distro codename having an apt suite.
 install_java8() {
-    codename=$(_os_codename)
-    distribution=$(_os_distro)
-    if [[ $distribution == "ubuntu" ]]; then
-        apt_install openjdk-8-jre
-    elif [[ $distribution == "debian" ]]; then
-        case $codename in
-            *)
-                echo_progress_start "Adding adoptopenjdk repository"
-                curl -s https://adoptopenjdk.jfrog.io/adoptopenjdk/api/gpg/key/public | gpg --dearmor > /usr/share/keyrings/adoptopenjdk-archive-keyring.gpg 2>> "${log}"
-                echo "deb [signed-by=/usr/share/keyrings/adoptopenjdk-archive-keyring.gpg] https://adoptopenjdk.jfrog.io/adoptopenjdk/deb/ ${codename} main" > /etc/apt/sources.list.d/adoptopenjdk.list
-                echo_progress_done "adoptopenjdk repos enabled"
-                apt_update
-                apt_install adoptopenjdk-8-hotspot
-                ;;
-        esac
+    if [[ -n "$(get_candidate_version openjdk-8-jre-headless)" ]]; then
+        apt_install openjdk-8-jre-headless
+        return 0
     fi
+
+    local api dest url
+    case "$(_os_arch)" in
+        amd64) api="x64" ;;
+        arm64) api="aarch64" ;;
+        armhf) api="arm" ;;
+        *)
+            echo_error "No Java 8 build for $(_os_arch)"
+            exit 1
+            ;;
+    esac
+
+    dest="/opt/temurin-8"
+    url="https://api.adoptium.net/v3/binary/latest/8/ga/linux/${api}/jre/hotspot/normal/eclipse?project=jdk"
+
+    echo_progress_start "Installing Temurin 8 (AdoptOpenJDK repository is retired)"
+    rm -rf "$dest"
+    mkdir -p "$dest"
+    if ! (
+        set -o pipefail
+        curl -fsSL "$url" | tar -xz -C "$dest" --strip-components=1 >> "${log}" 2>&1
+    ); then
+        echo_error "Failed to download Temurin 8"
+        exit 1
+    fi
+    ln -sfn "$dest/bin/java" /usr/local/bin/java
+    echo_progress_done "Temurin 8 installed"
 }
+export -f install_java8

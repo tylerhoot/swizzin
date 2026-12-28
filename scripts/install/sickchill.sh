@@ -38,13 +38,16 @@ python3 -m venv /opt/.venv/sickchill >> ${log} 2>&1
 echo_progress_done
 
 chown -R ${user}: /opt/.venv/sickchill
+python3_apply_compat /opt/.venv/sickchill
 echo_progress_start "Cloning SickChill"
 git clone https://github.com/SickChill/SickChill.git /opt/sickchill >> ${log} 2>&1
 chown -R $user: /opt/sickchill
 echo_progress_done
 
-echo_progress_start "Installing requirements.txt with pip"
-sudo -u ${user} bash -c "/opt/.venv/sickchill/bin/pip3 install -r /opt/sickchill/requirements.txt" >> $log 2>&1
+echo_progress_start "Installing SickChill dependencies with pip"
+sudo -u ${user} bash -c "/opt/.venv/sickchill/bin/pip3 install 'setuptools<71'" >> $log 2>&1
+sudo -u ${user} bash -c "/opt/.venv/sickchill/bin/pip3 install 'stevedore<5.2'" >> $log 2>&1
+sudo -u ${user} bash -c "/opt/.venv/sickchill/bin/pip3 install appdirs /opt/sickchill/" >> $log 2>&1
 echo_progress_done
 
 install_rar

@@ -144,8 +144,31 @@ function python3_venv() {
     chown ${user}: /opt/.venv
     python3 -m venv /opt/.venv/${app} >> "${log}" 2>&1
     chown -R ${user}: /opt/.venv/${app}
+    python3_apply_compat "/opt/.venv/${app}"
     echo_progress_done "Venv set up"
 }
+
+# Python 3.13 (Debian 13) removed stdlib modules that older apps still import.
+# Installing the shims once, here, keeps individual app scripts from growing
+# their own version checks. Failure to install a shim is a warning: the app
+# may not need it.
+function python3_apply_compat() {
+    local destination="$1"
+    local py="${destination}/bin/python3"
+    local ver
+    [[ -x "$py" ]] || return 0
+    ver="$("$py" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+    if dpkg --compare-versions "$ver" ge 3.13; then
+        local owner
+        owner="$(stat -c '%U:%G' "$destination")"
+        echo_info "Python ${ver}: installing stdlib compatibility shims"
+        if ! "${destination}/bin/pip3" install 'standard-imghdr' 'legacy-cgi' >> "${log}" 2>&1; then
+            echo_warn "Could not install Python ${ver} stdlib shims. Install will continue."
+        fi
+        chown -R "$owner" "$destination"
+    fi
+}
+
 
 # Checks if requirements are installed. Returns 1 if reqs missing.
 # \

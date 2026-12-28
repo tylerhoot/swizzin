@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### New
+- Debian 13 (trixie) is a supported release. The allow-list is one table in `sources/functions/os`, used by both setup and `box update`.
+
+### Fixes
+- Debian 13 removed `software-properties-common`. Repo components are now enabled directly on deb822 and one-line sources, including `non-free` when `non-free-firmware` is already present.
+- Renamed packages (`libfcgi0t64`, `libgl1`, optional `php-json`) are resolved in one place.
+- Java 8 no longer uses the retired AdoptOpenJDK apt repo. Distro OpenJDK 8 is preferred, otherwise Temurin 8.
+- Deluge tags come from GitHub, and the libtorrent python binding links libzstd.
+- Plex, Webmin, X2Go, Ombi, Jackett, LibreSpeed, Bazarr (ARM), Rapidleech, and SickChill installers follow current upstream packaging.
+- Python 3.13 venvs get `standard-imghdr` and `legacy-cgi`.
+- rTorrent tmpfiles use `/run` so systemd 257 does not warn about `/var/run`.
+
+### DX
+- Fresh installs of this fork clone `tylerhoot/swizzin`. Override with `SWIZZIN_GIT_URL`.
+
 ## [3.15.0] (Feb 12 2026)
 
 ### Removed

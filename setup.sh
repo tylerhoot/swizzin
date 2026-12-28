@@ -45,7 +45,9 @@ function _source_setup() {
         echo "Best of luck and please follow the contribution guidelines cheerio"
     else
         echo -e "...\tCloning swizzin repo to localhost"
-        git clone https://github.com/swizzin/swizzin.git /etc/swizzin >> ${log} 2>&1
+        # Forks stay on their own remote. Override with SWIZZIN_GIT_URL to track another repo.
+        swizzin_origin="${SWIZZIN_GIT_URL:-https://github.com/tylerhoot/swizzin.git}"
+        git clone "$swizzin_origin" /etc/swizzin >> ${log} 2>&1
         echo -e "\tSwizzin cloned!"
     fi
 
@@ -194,12 +196,10 @@ _os() {
     fi
     distribution=$(lsb_release -is)
     codename=$(lsb_release -cs)
-    if [[ ! $distribution =~ ^(Debian|Ubuntu)$ ]]; then
-        echo_error "Your distribution ($distribution) is not supported. Swizzin requires Ubuntu or Debian."
-        exit 1
-    fi
-    if [[ ! $codename =~ ^(focal|bullseye|jammy|bookworm|noble)$ ]]; then
-        echo_error "Your release ($codename) of $distribution is not supported."
+    distro_id="$(printf '%s' "$distribution" | tr '[:upper:]' '[:lower:]')"
+    if ! _os_is_supported "$distro_id" "$codename"; then
+        echo_error "Your release ($distribution $codename) is not supported."
+        echo_error "Supported releases: $(_os_supported_pretty)"
         exit 1
     fi
 }

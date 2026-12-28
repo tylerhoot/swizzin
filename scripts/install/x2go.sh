@@ -30,20 +30,26 @@ if [[ $distribution == Ubuntu ]]; then
     echo_progress_done "Repos installed via PPA"
     apt_update
 else
+    x2go_release="$release"
+    if ! curl -fsI "http://packages.x2go.org/debian/dists/${release}/Release" > /dev/null 2>&1; then
+        x2go_release="bookworm"
+        echo_warn "X2Go has no ${release} suite. Using the bookworm repository."
+    fi
     cat > /etc/apt/sources.list.d/x2go.list << EOF
 # X2Go Repository (release builds)
-deb [signed-by=/usr/share/keyrings/x2go-archive-keyring.gpg] http://packages.x2go.org/debian ${release} main
+deb [signed-by=/usr/share/keyrings/x2go-archive-keyring.gpg] http://packages.x2go.org/debian ${x2go_release} main
 # X2Go Repository (sources of release builds)
-deb-src [signed-by=/usr/share/keyrings/x2go-archive-keyring.gpg] http://packages.x2go.org/debian ${release} main
+deb-src [signed-by=/usr/share/keyrings/x2go-archive-keyring.gpg] http://packages.x2go.org/debian ${x2go_release} main
 
 # X2Go Repository (nightly builds)
-#deb [signed-by=/usr/share/keyrings/x2go-archive-keyring.gpg] http://packages.x2go.org/debian ${release} heuler
+#deb [signed-by=/usr/share/keyrings/x2go-archive-keyring.gpg] http://packages.x2go.org/debian ${x2go_release} heuler
 # X2Go Repository (sources of nightly builds)
-#deb-src [signed-by=/usr/share/keyrings/x2go-archive-keyring.gpg] http://packages.x2go.org/debian ${release} heuler
+#deb-src [signed-by=/usr/share/keyrings/x2go-archive-keyring.gpg] http://packages.x2go.org/debian ${x2go_release} heuler
 EOF
     echo_progress_done "Repo added"
-    mkdir -m 700 /root/.gnupg
-    gpg --no-default-keyring --keyring /usr/share/keyrings/x2go-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys E1F958385BFE2B6E >> ${log} 2>&1
+    install -d -m 0755 /usr/share/keyrings
+    curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xE1F958385BFE2B6E" |
+        gpg --dearmor --yes -o /usr/share/keyrings/x2go-archive-keyring.gpg >> ${log} 2>&1
     apt_update
     apt_install x2go-keyring
 fi

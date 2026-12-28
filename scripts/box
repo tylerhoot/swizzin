@@ -136,20 +136,17 @@ function _update() {
         noupdate="true"
     fi
 
-    #Checking for EOL releases
-    case "$(_os_codename)" in
-        "focal" | "bullseye" | "jammy" | "bookworm" | "noble")
-            echo_log_only "OS supported"
-            ;;
-        *)
-            name=$(_os_codename)
-            echo_warn "${name^} is not supported by swizzin at this stage.
+    #Checking for EOL releases. The allow-list is sources/functions/os.
+    if _os_is_supported; then
+        echo_log_only "OS supported"
+    else
+        name=$(_os_codename)
+        echo_warn "${name^} is not supported by swizzin at this stage.
 You will not be receiving any new updates past the last supported commit. Swizzin will continue to run as-is.
 We URGE you to migrate to a supported release if/while you still have the chance."
-            SWIZ_GIT_REF="tags/eol-$(_os_codename)"
-            export SWIZ_GIT_REF
-            ;;
-    esac
+        SWIZ_GIT_REF="tags/eol-$(_os_codename)"
+        export SWIZ_GIT_REF
+    fi
     echo_log_only "noupdate = $noupdate"
     # If there is nothing blocking the update...
     if [[ -z $noupdate ]]; then
@@ -306,7 +303,7 @@ function _adduser() {
     chmod 750 /home/"${user}"
 
     if [[ -f /install/.panel.lock ]]; then setfacl -m g:swizzin:rx /home/"${user}"; fi
-    echo "D /var/run/${user} 0750 ${user} ${user} -" >> /etc/tmpfiles.d/"${user}".conf
+    echo "D /run/${user} 0750 ${user} ${user} -" >> /etc/tmpfiles.d/"${user}".conf
     systemd-tmpfiles /etc/tmpfiles.d/"${user}".conf --create >> $log 2>&1
 
     for app in rtorrent rutorrent deluge autobrr flood netronome nzbget lounge transmission wireguard organizr qbittorrent qui; do

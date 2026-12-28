@@ -9,7 +9,7 @@
 Please use [Discord](https://discord.gg/bDFqAUF) for all community functions, and [GitHub discussions](https://github.com/swizzin/swizzin/discussions) for feature requests and to raise issues.
 
 ## What is swizzin?
-Swizzin is a light, modular seedbox solution that can be installed on Debian 11/12 or Ubuntu 20.04/22.04/24.04. The QuickBox package repo has been ported over for your installing pleasure, including the panel -- if you so choose!
+Swizzin is a light, modular seedbox solution that can be installed on Debian 11/12/13 or Ubuntu 20.04/22.04/24.04. The QuickBox package repo has been ported over for your installing pleasure, including the panel -- if you so choose!
 
 Box has been revamped to reduce and consolidate the amount of commands you need to remember to manage your seedbox. More on this below. In addition to that, additional add-on packages can be installed during installation. No need to wait until the installer finishes! Now with unattended installs!
 
@@ -70,8 +70,10 @@ bash <(curl -sL git.io/swizzin) --env /path/to/your/env/file/here.env
 
 Long-term support branches only:
 
--   Debian 11/12
+-   Debian 11/12/13
 -   Ubuntu 20.04/22.04/24.04
+
+Supported releases are listed in [sources/functions/os](sources/functions/os). Add a release there instead of editing installer checks by hand. Package renames (for example the Debian 13 `libfcgi` time_t rename) go in `apt_resolve_package` in [sources/functions/apt](sources/functions/apt).
 
 ## Support and Help
 

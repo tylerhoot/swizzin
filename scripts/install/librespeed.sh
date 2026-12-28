@@ -15,7 +15,11 @@ function _installLibreSpeed1() {
     mkdir $lspdpath
     echo_progress_start "Cloning librespeed source code"
     git clone https://github.com/librespeed/speedtest.git $lspdpath > /dev/null 2>&1
-    cp $lspdpath/example-singleServer-gauges.html $lspdpath/index.html
+    if [[ -f $lspdpath/examples/example-singleServer-gauges.html ]]; then
+        cp $lspdpath/examples/example-singleServer-gauges.html $lspdpath/index.html
+    else
+        cp $lspdpath/example-singleServer-gauges.html $lspdpath/index.html
+    fi
     swizname=$(sed -ne '/server_name/{s/.*server_name //; s/[; ].*//; p; q}' /etc/nginx/sites-enabled/default)
     if [ ! -z "$swizname" ] && [ "$swizname" != "_" ]; then
         sed -i "s/LibreSpeed Example/LibreSpeed - $swizname/g" $lspdpath/index.html

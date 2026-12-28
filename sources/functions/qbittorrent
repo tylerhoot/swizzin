@@ -337,7 +337,7 @@ function install_qt_swizzin() {
     if [[ -z ${installed_qt_swizzin} ]] || dpkg --compare-versions ${installed_qt_swizzin} lt ${latest_qt_swizzin}; then
         echo_progress_start "Installing latest qt6-swizzin"
         wget -O /tmp/qt6-swizzin.deb https://github.com/swizzin/qt6_crossbuild/releases/download/${latest_qt_swizzin}/$(_os_distro)-$(_os_codename)-qt6-swizzin-$(_os_arch).deb >> ${log} 2>&1 || {
-            echo_error "qt6-swizzin could not be downloaded from github. Setup will not proceed"
+            echo_error "qt6-swizzin could not be downloaded for $(_os_distro)-$(_os_codename)-$(_os_arch). Use the repo package, or build a qt6_crossbuild release for this release."
             exit 1
         }
         dpkg -i /tmp/qt6-swizzin.deb >> ${log} 2>&1 || {
@@ -355,7 +355,7 @@ function install_cmake_swizzin() {
     if [[ -z ${installed_cmake_swizzin} ]] || dpkg --compare-versions ${installed_cmake_swizzin} lt ${latest_cmake_swizzin//_/+}; then
         echo_progress_start "Installing latest cmake-swizzin"
         wget -O /tmp/cmake-swizzin.deb https://github.com/swizzin/cmake_crossbuild/releases/download/${latest_cmake_swizzin}/$(_os_distro)-$(_os_codename)-cmake-swizzin-$(_os_arch).deb >> ${log} 2>&1 || {
-            echo_error "cmake-swizzin could not be downloaded from github. Setup will not proceed"
+            echo_error "cmake-swizzin could not be downloaded for $(_os_distro)-$(_os_codename)-$(_os_arch). Use the repo qBittorrent package on this release."
             exit 1
         }
         dpkg -i /tmp/cmake-swizzin.deb >> ${log} 2>&1 || {
@@ -373,7 +373,7 @@ function install_zlib_ng() {
     if [[ -z ${installed_zlib_ng} ]] || dpkg --compare-versions ${installed_zlib_ng} lt ${latest_zlib_ng//_/+}; then
         echo_progress_start "Installing latest zlib-ng"
         wget -O /tmp/zlib-ng.deb https://github.com/swizzin/zlib-ng-crossbuild/releases/download/${latest_zlib_ng}/$(_os_distro)-$(_os_codename)-zlib-ng-$(_os_arch).deb >> ${log} 2>&1 || {
-            echo_error "zlib-ng could not be downloaded from github. Setup will not proceed"
+            echo_error "zlib-ng could not be downloaded for $(_os_distro)-$(_os_codename)-$(_os_arch). Use the repo qBittorrent package on this release."
             exit 1
         }
         dpkg -i /tmp/zlib-ng.deb >> ${log} 2>&1 || {

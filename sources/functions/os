@@ -1,5 +1,51 @@
 #!/bin/bash
 
+# Supported releases live in this one table.
+# To add a release:
+#   1. Add a line here (distro, codename, version).
+#   2. Run scripts/tests/unit/supported-os.sh.
+#   3. Only add a package alias in sources/functions/apt if a package was renamed.
+# Do not grow another codename regex in setup.sh or box.
+#
+# distro    codename   version
+# ubuntu     focal      20.04
+# ubuntu     jammy      22.04
+# ubuntu     noble      24.04
+# debian     bullseye   11
+# debian     bookworm   12
+# debian     trixie     13
+
+_os_supported_releases() {
+    cat << 'EOF'
+ubuntu focal 20.04
+ubuntu jammy 22.04
+ubuntu noble 24.04
+debian bullseye 11
+debian bookworm 12
+debian trixie 13
+EOF
+}
+export -f _os_supported_releases
+
+# Human-readable list for error messages.
+_os_supported_pretty() {
+    _os_supported_releases | awk '{
+        name = toupper(substr($1, 1, 1)) substr($1, 2)
+        printf "%s%s %s (%s)", (NR > 1 ? ", " : ""), name, $3, $2
+    }'
+}
+export -f _os_supported_pretty
+
+# Returns 0 when the release is supported.
+# With no args, checks the machine this script is running on.
+# Args: <distro> <codename>   distro is lowercase (debian, ubuntu).
+_os_is_supported() {
+    local distro="${1:-$(_os_distro)}"
+    local codename="${2:-$(_os_codename)}"
+    _os_supported_releases | awk -v d="$distro" -v c="$codename" '$1 == d && $2 == c { found = 1 } END { exit !found }'
+}
+export -f _os_is_supported
+
 # Returns the distribution of the device as seen in `/etc/os-release`.
 # \
 # Output examples:
@@ -7,6 +53,7 @@
 # - `debian`
 # - `raspbian`
 _os_distro() {
+    # shellcheck disable=SC1091
     source /etc/os-release
     printf '%s' "$ID"
 }
@@ -16,16 +63,22 @@ export -f _os_distro
 # \
 # Output examples:
 # - `focal`
-# - `buster`
 # - `bookworm`
-# - `bullseye`
-# - `jammy`
-# - etc.
+# - `trixie`
 _os_codename() {
+    # shellcheck disable=SC1091
     source /etc/os-release
     printf '%s' "$VERSION_CODENAME"
 }
 export -f _os_codename
+
+# Numeric version from os-release, e.g. 13 or 24.04.
+_os_version_id() {
+    # shellcheck disable=SC1091
+    source /etc/os-release
+    printf '%s' "$VERSION_ID"
+}
+export -f _os_version_id
 
 # Returns the architecture of the device as interpreted by `dpkg`.
 # \

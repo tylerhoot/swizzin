@@ -213,6 +213,182 @@ get_candidate_version() {
 }
 export -f get_candidate_version
 
+# Map a package name to the one this release can actually install.
+# Empty output means "skip this package" (it was absorbed by another package).
+# Add a case here when Debian/Ubuntu renames a library. Do not fork install scripts.
+apt_resolve_package() {
+    local pkg="$1"
+    local alt=""
+
+    if [[ -n "$(get_candidate_version "$pkg")" ]]; then
+        printf '%s\n' "$pkg"
+        return 0
+    fi
+
+    case "$pkg" in
+        # time_t transition: bookworm name -> trixie name
+        libfcgi0ldbl) alt="libfcgi0t64" ;;
+        # transitional package removed after bullseye
+        libgl1-mesa-glx) alt="libgl1" ;;
+        # built into php-common since PHP 8; the dummy package is not always published
+        php-json)
+            echo_log_only "php-json is not a separate package on this release; skipping"
+            return 0
+            ;;
+    esac
+
+    if [[ -n "$alt" && -n "$(get_candidate_version "$alt")" ]]; then
+        echo_info "Using ${alt} instead of ${pkg}"
+        printf '%s\n' "$alt"
+        return 0
+    fi
+
+    printf '%s\n' "$pkg"
+}
+export -f apt_resolve_package
+
+# Install packages that exist here, and warn about the rest instead of aborting.
+# Use for optional build deps (for example libatlas-base-dev on some ARM images).
+apt_install_optional() {
+    local present=()
+    local missing=()
+    local package
+    for package in "$@"; do
+        if check_installed "$package" || [[ -n "$(get_candidate_version "$package")" ]]; then
+            present+=("$package")
+        else
+            missing+=("$package")
+        fi
+    done
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        echo_warn "Skipping packages with no install candidate: ${missing[*]}"
+    fi
+    if [[ ${#present[@]} -gt 0 ]]; then
+        apt_install "${present[@]}"
+    fi
+}
+export -f apt_install_optional
+
+# Versioned libicu runtime (.NET apps such as Jackett and Ombi).
+apt_install_libicu() {
+    local pkg
+    pkg="$(apt-cache pkgnames libicu 2> /dev/null | grep -E '^libicu[0-9]+$' | sort -V | tail -n 1)"
+    if [[ -n "$pkg" ]]; then
+        apt_install "$pkg"
+    else
+        echo_warn "No versioned libicu package found; installing libicu-dev"
+        apt_install libicu-dev
+    fi
+}
+export -f apt_install_libicu
+
+# Extra archive components this distro needs. One line per component.
+# non-free-firmware exists from Debian 12 up. It is not a bullseye component.
+apt_distro_extra_components() {
+    case "$(_os_distro)" in
+        debian)
+            printf '%s\n' contrib non-free
+            if dpkg --compare-versions "$(_os_version_id)" ge 12; then
+                printf '%s\n' non-free-firmware
+            fi
+            ;;
+        ubuntu)
+            printf '%s\n' universe multiverse restricted
+            ;;
+    esac
+}
+export -f apt_distro_extra_components
+
+# Add whole-word components to one apt source file (deb822 or one-line).
+# Returns 0 when the file changed, 1 when it did not.
+# Third-party one-line entries are left alone.
+_apt_file_add_components() {
+    local file="$1"
+    shift
+    [[ -f "$file" ]] || return 1
+
+    local tmp component
+    tmp="$(mktemp)"
+    cp "$file" "$tmp"
+    for component in "$@"; do
+        if [[ "$file" == *.sources ]]; then
+            awk -v comp="$component" '
+                /^[[:space:]]*#/ { print; next }
+                /^Components:/ {
+                    n = split($0, f, /[[:space:]]+/)
+                    found = 0
+                    for (i = 2; i <= n; i++) if (f[i] == comp) found = 1
+                    if (!found) $0 = $0 " " comp
+                }
+                { print }
+            ' "$tmp" > "${tmp}.next"
+        else
+            awk -v comp="$component" '
+                /^[[:space:]]*#/ { print; next }
+                /^deb[[:space:]]/ || /^deb-src[[:space:]]/ {
+                    if ($0 ~ /(deb\.debian\.org|debian\.org\/debian|security\.debian\.org|archive\.ubuntu\.com|security\.ubuntu\.com)/) {
+                        n = split($0, f, /[[:space:]]+/)
+                        found = 0
+                        for (i = 1; i <= n; i++) if (f[i] == comp) found = 1
+                        if (!found) $0 = $0 " " comp
+                    }
+                }
+                { print }
+            ' "$tmp" > "${tmp}.next"
+        fi
+        mv "${tmp}.next" "$tmp"
+    done
+
+    if cmp -s "$file" "$tmp"; then
+        rm -f "$tmp"
+        return 1
+    fi
+    cat "$tmp" > "$file"
+    rm -f "$tmp"
+    return 0
+}
+export -f _apt_file_add_components
+
+# Enable apt_distro_extra_components (or the components passed in) on the distro archive.
+# Returns 0 when something changed. Does not use software-properties-common,
+# which Debian 13 no longer ships.
+apt_enable_distro_components() {
+    local -a components=("$@")
+    if [[ ${#components[@]} -eq 0 ]]; then
+        mapfile -t components < <(apt_distro_extra_components)
+    fi
+    if [[ ${#components[@]} -eq 0 ]]; then
+        return 1
+    fi
+
+    local -a files=()
+    case "$(_os_distro)" in
+        debian)
+            [[ -f /etc/apt/sources.list.d/debian.sources ]] && files+=("/etc/apt/sources.list.d/debian.sources")
+            [[ -f /etc/apt/sources.list ]] && files+=("/etc/apt/sources.list")
+            ;;
+        ubuntu)
+            [[ -f /etc/apt/sources.list.d/ubuntu.sources ]] && files+=("/etc/apt/sources.list.d/ubuntu.sources")
+            [[ -f /etc/apt/sources.list ]] && files+=("/etc/apt/sources.list")
+            ;;
+    esac
+
+    if [[ ${#files[@]} -eq 0 ]]; then
+        echo_warn "No distro apt source file found. Components were not enabled: ${components[*]}"
+        return 1
+    fi
+
+    local file changed=1
+    for file in "${files[@]}"; do
+        if _apt_file_add_components "$file" "${components[@]}"; then
+            echo_info "Enabled ${components[*]} in ${file}"
+            changed=0
+        fi
+    done
+    return "$changed"
+}
+export -f apt_enable_distro_components
+
 # Performing apt update and checking if it succeeded
 apt_update() {
     _apt_logcheck_mark
@@ -270,6 +446,21 @@ apt_install() {
     _check_dpkg_lock
     _apt_check
     _apt_update
+
+    resolved=()
+    for package in "${_apt_packages[@]}"; do
+        mapped="$(apt_resolve_package "$package")"
+        [[ -z "$mapped" ]] && continue
+        if check_installed "$mapped"; then
+            continue
+        fi
+        resolved+=("$mapped")
+    done
+    _apt_packages=("${resolved[@]}")
+    if [[ -z ${_apt_packages[*]} ]]; then
+        return
+    fi
+
     _apt_simulate install "${_apt_packages[@]}"
 
     action_msg="installation"

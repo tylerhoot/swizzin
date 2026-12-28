@@ -38,6 +38,10 @@ esac
 version=$(github_latest_version "Jackett/Jackett")
 password=$(cut -d: -f2 < /root/.master.info)
 
+echo_progress_start "Installing Jackett dependencies"
+apt_install_libicu
+echo_progress_done
+
 echo_progress_start "Downloading and extracting jackett"
 cd /home/$username
 wget "https://github.com/Jackett/Jackett/releases/download/${version}/Jackett.Binaries.Linux${arch}.tar.gz" >> "$log" 2>&1
