@@ -24,6 +24,9 @@ if [[ $trigger_apt_update == "true" ]]; then
     apt_update
 fi
 
+# After the archive components exist, so coreutils-from-gnu is visible.
+ensure_classic_userland
+
 #space-separated list of required GLOBAL SWIZZIN dependencies (NOT application specific ones)
 dependencies="whiptail git sudo curl wget lsof rsyslog fail2ban apache2-utils vnstat tcl tcl-dev build-essential dirmngr apt-transport-https bc uuid-runtime jq net-tools gnupg2 cracklib-runtime unzip ccze cron"
 

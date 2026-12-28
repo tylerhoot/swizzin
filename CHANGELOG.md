@@ -4,10 +4,12 @@
 
 ### New
 - Debian 13 (trixie) is a supported release. The allow-list is one table in `sources/functions/os`, used by both setup and `box update`.
+- Ubuntu 26.04 LTS (resolute) is a supported release.
 
 ### Fixes
 - Debian 13 removed `software-properties-common`. Repo components are now enabled directly on deb822 and one-line sources, including `non-free` when `non-free-firmware` is already present.
 - Renamed packages (`libfcgi0t64`, `libgl1`, optional `php-json`) are resolved in one place.
+- Ubuntu 26.04's uutils coreutils and sudo-rs are switched back to GNU coreutils and classic sudo. uutils drops `stat -c`, and sudo-rs rejects the wildcards in the panel sudoers.
 - Java 8 no longer uses the retired AdoptOpenJDK apt repo. Distro OpenJDK 8 is preferred, otherwise Temurin 8.
 - Deluge tags come from GitHub, and the libtorrent python binding links libzstd.
 - Plex, Webmin, X2Go, Ombi, Jackett, LibreSpeed, Bazarr (ARM), Rapidleech, and SickChill installers follow current upstream packaging.

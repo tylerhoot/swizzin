@@ -11,6 +11,7 @@
 # ubuntu     focal      20.04
 # ubuntu     jammy      22.04
 # ubuntu     noble      24.04
+# ubuntu     resolute   26.04
 # debian     bullseye   11
 # debian     bookworm   12
 # debian     trixie     13
@@ -20,6 +21,7 @@ _os_supported_releases() {
 ubuntu focal 20.04
 ubuntu jammy 22.04
 ubuntu noble 24.04
+ubuntu resolute 26.04
 debian bullseye 11
 debian bookworm 12
 debian trixie 13

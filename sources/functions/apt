@@ -389,6 +389,37 @@ apt_enable_distro_components() {
 }
 export -f apt_enable_distro_components
 
+# Ubuntu 26.04 ships uutils coreutils and sudo-rs by default.
+# uutils is missing GNU flags these scripts use (stat -c, numfmt, install -D).
+# sudo-rs rejects wildcards in sudoers command arguments, which the panel needs.
+# Both classic implementations stay installable. This is a no-op on Debian and older Ubuntu.
+ensure_classic_userland() {
+    if check_installed coreutils-from-uutils && [[ -n "$(get_candidate_version coreutils-from-gnu)" ]]; then
+        echo_info "Switching coreutils to GNU. uutils drops flags these scripts use."
+        if ! DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            --allow-remove-essential \
+            -o Dpkg::Options::="--force-confdef" \
+            -o Dpkg::Options::="--force-confold" \
+            coreutils-from-gnu 'coreutils-from-uutils-' >> "${log}" 2>&1; then
+            echo_error "Could not switch to GNU coreutils"
+            exit 1
+        fi
+    fi
+
+    if [[ -x /usr/bin/sudo.ws ]]; then
+        local current
+        current="$(readlink -f /usr/bin/sudo 2> /dev/null || true)"
+        if [[ "$current" != "/usr/bin/sudo.ws" ]]; then
+            echo_info "Selecting classic sudo. sudo-rs rejects the panel sudoers wildcards."
+            if ! update-alternatives --set sudo /usr/bin/sudo.ws >> "${log}" 2>&1; then
+                echo_error "Could not select /usr/bin/sudo.ws"
+                exit 1
+            fi
+        fi
+    fi
+}
+export -f ensure_classic_userland
+
 # Performing apt update and checking if it succeeded
 apt_update() {
     _apt_logcheck_mark

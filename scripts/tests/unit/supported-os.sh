@@ -15,6 +15,7 @@ fail() {
 _os_is_supported debian trixie || fail "debian trixie should be supported"
 _os_is_supported debian bookworm || fail "debian bookworm should be supported"
 _os_is_supported ubuntu noble || fail "ubuntu noble should be supported"
+_os_is_supported ubuntu resolute || fail "ubuntu resolute should be supported"
 if _os_is_supported debian buster; then
     fail "debian buster should not be supported"
 fi
@@ -24,6 +25,7 @@ fi
 
 pretty="$(_os_supported_pretty)"
 [[ "$pretty" == *"13 (trixie)"* ]] || fail "pretty list missing trixie: $pretty"
+[[ "$pretty" == *"26.04 (resolute)"* ]] || fail "pretty list missing resolute: $pretty"
 
 # The component editor is in apt, which logs through color helpers. Stub those.
 log="$(mktemp)"
