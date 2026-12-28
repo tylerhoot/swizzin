@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Removed
+- xmrig, including the xmr-stak upgrade that installed it.
+
 ### New
 - Debian 13 (trixie) is a supported release. The allow-list is one table in `sources/functions/os`, used by both setup and `box update`.
 - Ubuntu 26.04 LTS (resolute) is a supported release.
