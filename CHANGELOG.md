@@ -5,6 +5,7 @@
 ### New
 - Debian 13 (trixie) is a supported release. The allow-list is one table in `sources/functions/os`, used by both setup and `box update`.
 - Ubuntu 26.04 LTS (resolute) is a supported release.
+- rTorrent 0.16.28 is the newest compiled choice, with libtorrent-rakshasa 0.16.28. Older compiled versions stay in the menu.
 
 ### Fixes
 - Debian 13 removed `software-properties-common`. Repo components are now enabled directly on deb822 and one-line sources, including `non-free` when `non-free-firmware` is already present.
