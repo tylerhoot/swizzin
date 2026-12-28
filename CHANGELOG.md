@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [3.16.0] (Dec 28 2026)
+
 ### Removed
 - xmrig, including the xmr-stak upgrade that installed it.
 
