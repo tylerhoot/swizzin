@@ -1,7 +1,12 @@
 #!/bin/bash
+#shellcheck source=sources/functions/rtorrent
+. /etc/swizzin/sources/functions/rtorrent
+
 users=($(cut -d: -f1 < /etc/htpasswd))
+rtorrent_pkg_ver="$(dpkg-query -W -f '${Version}' rtorrent 2> /dev/null || true)"
 
 for u in "${users[@]}"; do
+    restart=
     # Create tmpfiles.d for user if not exists
     if [[ ! -f /etc/tmpfiles.d/${u}.conf ]]; then
         echo_progress_start "Creating rtorrent tmpfiles.d for ${u}"
@@ -17,6 +22,9 @@ for u in "${users[@]}"; do
     fi
 
     if [[ -f /home/${u}/.rtorrent.rc ]]; then
+        if [[ "$rtorrent_pkg_ver" == 0.16.* ]] && rtorrent_migrate_rc_016 "/home/${u}/.rtorrent.rc"; then
+            restart=1
+        fi
         if grep -q network.scgi.open_local /home/${u}/.rtorrent.rc; then
             :
         else

@@ -419,3 +419,33 @@ function remove_rtorrent_legacy() {
     cd -
     rm -rf /tmp/libtorrent
 }
+
+# Rewrite a 0.9/0.15 rc so rTorrent 0.16 can parse it.
+# encoding.add and trackers.use_udp.set were removed. Other lines were renamed.
+# Returns 0 when the file changed.
+rtorrent_migrate_rc_016() {
+    local rc="$1"
+    [[ -f "$rc" ]] || return 1
+    if ! grep -qE '^(encoding\.add|trackers\.use_udp\.set|encryption |network\.port_range\.set|network\.port_random\.set|schedule2 )' "$rc"; then
+        return 1
+    fi
+    echo_info "Updating ${rc} for rTorrent 0.16"
+    cp -a "$rc" "${rc}.swizzin.bak"
+    sed -i \
+        -e '/^encoding\.add[[:space:]]*=/d' \
+        -e '/^trackers\.use_udp\.set[[:space:]]*=/d' \
+        -e '/chmod_scgi_socket/d' \
+        -e 's/^encryption[[:space:]]*=.*/protocol.encryption.set = handshake_allow,stream_allow/' \
+        -e 's/^network\.port_random\.set/network.listen.port.random.set/' \
+        -e 's/^network\.port_range\.set/network.listen.port.range.set/' \
+        -e 's/^schedule2[[:space:]]*=/schedule =/' \
+        "$rc"
+    if ! grep -q 'system.file_name.allow_legacy_utf8.set' "$rc"; then
+        sed -i '/^directory\.default\.set/a system.file_name.allow_legacy_utf8.set = yes' "$rc"
+    fi
+    if grep -q '^network.scgi.open_local = ' "$rc" && ! grep -q 'chmod,770,' "$rc"; then
+        sed -i 's#^\(network\.scgi\.open_local = \(/[^[:space:]]*\)\)#\1\nexecute.nothrow = chmod,770,\2#' "$rc"
+    fi
+    return 0
+}
+export -f rtorrent_migrate_rc_016

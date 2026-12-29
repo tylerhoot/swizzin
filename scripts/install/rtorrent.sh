@@ -12,6 +12,57 @@
 function _string() { perl -le 'print map {(a..z,A..Z,0..9)[rand 62] } 0..pop' 15; }
 
 function _rconf() {
+    case "${rtorrentver:-}" in
+        0.16.*)
+            _rconf_016
+            ;;
+        *)
+            local installed
+            installed="$(dpkg-query -W -f '${Version}' rtorrent 2> /dev/null || true)"
+            if [[ "$installed" == 0.16.* ]]; then
+                _rconf_016
+            else
+                _rconf_legacy
+            fi
+            ;;
+    esac
+}
+
+function _rconf_016() {
+    cat > /home/${user}/.rtorrent.rc << EOF
+# -- START HERE --
+directory.default.set = /home/${user}/torrents/rtorrent
+system.file_name.allow_legacy_utf8.set = yes
+protocol.encryption.set = handshake_allow,stream_allow
+execute.nothrow = chmod,777,/home/${user}/.sessions
+network.listen.port.random.set = yes
+network.listen.port.range.set = $port-$portend
+session.path.set = /home/${user}/.sessions/
+network.scgi.open_local = /var/run/${user}/.rtorrent.sock
+execute.nothrow = chmod,770,/var/run/${user}/.rtorrent.sock
+network.tos.set = throughput
+pieces.hash.on_completion.set = no
+pieces.preload.min_rate.set = 50000
+protocol.pex.set = no
+schedule = watch_directory,5,5,load.start=/home/${user}/rwatch/*.torrent
+throttle.global_down.max_rate.set = 0
+throttle.global_up.max_rate.set = 0
+throttle.max_peers.normal.set = 100
+throttle.max_peers.seed.set = -1
+throttle.max_uploads.global.set = 100
+throttle.min_peers.normal.set = 1
+throttle.min_peers.seed.set = -1
+schedule = session_save, 1200, 3600, ((session.save))
+method.set_key = event.download.inserted, 2_save_session, ((d.save_full_session))
+
+execute = {sh,-c,/usr/bin/php /srv/rutorrent/php/initplugins.php ${user} &}
+
+# -- END HERE --
+EOF
+    chown "${user}:${user}" /home/${user}/.rtorrent.rc
+}
+
+function _rconf_legacy() {
     cat > /home/${user}/.rtorrent.rc << EOF
 # -- START HERE --
 directory.default.set = /home/${user}/torrents/rtorrent

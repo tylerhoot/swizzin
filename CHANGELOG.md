@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixes
+- rTorrent 0.16 configs no longer use `encoding.add`, `schedule2`, or `trackers.use_udp.set`. Existing rc files are rewritten on `box update`, with a `.swizzin.bak` copy left beside them.
 - Package renames no longer leak the log line into `apt install`. `libfcgi0t64` was being requested as the message "Using libfcgi0t64 instead of libfcgi0ldbl".
 
 ### DX
