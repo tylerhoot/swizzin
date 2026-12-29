@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### DX
+- README explains how to install this fork from GitHub.
+
 ## [3.16.0] (Dec 28 2026)
 
 ### Removed

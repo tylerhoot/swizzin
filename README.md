@@ -14,7 +14,27 @@ Swizzin is a light, modular seedbox solution that can be installed on Debian 11/
 Box has been revamped to reduce and consolidate the amount of commands you need to remember to manage your seedbox. More on this below. In addition to that, additional add-on packages can be installed during installation. No need to wait until the installer finishes! Now with unattended installs!
 
 ## Installation
-You can either use the quick installation method (recommended) or you can wile out with installations options using the advanced setup.
+Install this fork with the command in the next section. The Quick Start below is the upstream project, not this repository. Unattended options are under Advanced setup.
+
+### Install from this fork
+
+This README is for [tylerhoot/swizzin](https://github.com/tylerhoot/swizzin). The `s5n.sh` and `git.io/swizzin` commands further down install upstream swizzin, not this fork.
+
+Log in as root first (`su -` or `sudo -i`), then:
+
+```shell
+bash <(curl -sL https://raw.githubusercontent.com/tylerhoot/swizzin/master/setup.sh) && . ~/.bashrc
+```
+
+`setup.sh` clones `https://github.com/tylerhoot/swizzin.git` into `/etc/swizzin`. `box update` pulls from that same remote. To track a different repo, set `SWIZZIN_GIT_URL` before you run the installer.
+
+If you already cloned the repo and want to install that checkout instead of cloning again:
+
+```shell
+git clone https://github.com/tylerhoot/swizzin.git
+bash swizzin/setup.sh --local
+```
+
 ### Quick Start
 Just paste this in your terminal as root and go! This will ask you all the necessary questions to get you set up. Use your arrow keys, tab (to go to next field), space (to select) and enter (to confirm) to navigate the interactive boxes.
 
@@ -50,20 +70,20 @@ _This feature is fresh AF! If you'd like to help us improve this, please chat wi
 
 There's a whole bunch of options for the setup.sh to achieve custom/unattended setups, which you can read all about [in this article](https://swizzin.ltd/guides/advanced-setup). Here are a couple of examples what you can do with it.
 
-Want to use your local swizzin clone instead of cloning upstream? Use the `--local` flag!
+Want to use your local swizzin clone instead of cloning this fork? Use the `--local` flag!
 ```bash
-git clone https://github.com/<your-fork>/swizzin.git
+git clone https://github.com/tylerhoot/swizzin.git
 sudo bash swizzin/setup.sh --local
 ```
 
 Want to specify the user and their password? And the packages to have installed? Use the `--user` and `--pass` flags, and add packages as arguments!
 ```bash
-bash <(curl -sL git.io/swizzin) --unattend qbittorrent nginx panel --user tester --pass test1234
+bash <(curl -sL https://raw.githubusercontent.com/tylerhoot/swizzin/master/setup.sh) --unattend qbittorrent nginx panel --user tester --pass test1234
 ```
 
 Want something a bit more complex, specify package install variables, don't want a super long command to type, and store the configuration? Use the `--env` flag with your custom `env` file! (see the [unattended.example.env](unattended.example.env) file for an example)
 ```bash
-bash <(curl -sL git.io/swizzin) --env /path/to/your/env/file/here.env
+bash <(curl -sL https://raw.githubusercontent.com/tylerhoot/swizzin/master/setup.sh) --env /path/to/your/env/file/here.env
 ```
 
 ### Supported Operating Systems
