@@ -238,7 +238,8 @@ apt_resolve_package() {
     esac
 
     if [[ -n "$alt" && -n "$(get_candidate_version "$alt")" ]]; then
-        echo_info "Using ${alt} instead of ${pkg}"
+        # stdout of this function is the package name. Do not echo_info here.
+        echo_log_only "Using ${alt} instead of ${pkg}"
         printf '%s\n' "$alt"
         return 0
     fi
